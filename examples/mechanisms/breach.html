@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101a1f">
+<title>开坝 · NeDO</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{min-height:100svh;margin:0;color:#ebf1ef;background:radial-gradient(ellipse at 38% -20%,#284148,transparent 65%),#101a1f;font:15px/1.6 system-ui,sans-serif}
+main{width:min(94%,1152px,max(780px,calc((100svh - 278px)*1.778)));margin:0 auto;padding:clamp(16px,3.8vh,44px) 0}
+header,section,.row,.read,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:18px}
+h1{font-size:clamp(22px,3vw,34px);line-height:1.26;letter-spacing:.03em;margin:4px 0 0;font-weight:580}
+small,.stamp{color:#8edbce;font:12px/1.2 ui-monospace,monospace;letter-spacing:.12em}
+a{color:#a7e7db;text-decoration:none;white-space:nowrap;font-size:13px}
+a:hover{text-decoration:underline}
+video{display:block;width:100%;aspect-ratio:16/9;background:#152326;border-radius:10px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:17px 0}
+button{color:#c1cece;cursor:pointer;font:inherit;border:0;border-top:2px solid #446069;padding:9px 0;background:none;text-align:left}
+button[aria-current],button:hover{color:#ffcb84;border-color:#ffc063}
+time{font:13px ui-monospace,monospace;letter-spacing:.06em;margin-right:.8em}
+select{appearance:none;display:block;padding:4px 26px 4px 9px;border:1px solid #446069;border-radius:4px;background:#1a3039;color:#dbf3ee;font:inherit;font-size:13px;cursor:pointer} .pick{display:inline-block;position:relative;margin:3px 0}.pick:after{content:"⌄";position:absolute;right:9px;top:-2px;pointer-events:none;color:#80dcd5}section{border-block:1px solid #385057;padding:17px 0;gap:24px}
+.controls{margin-top:10px;color:#a6babb;font-size:13px}
+h2{font-size:15px;font-weight:540;margin:0 0 2px}
+p{margin:0}
+.muted{color:#a6babb;font-size:13px}
+.read{gap:26px}
+.read span{display:block;font-size:13px;white-space:nowrap}
+b{font:500 25px/1.45 ui-monospace,monospace}
+.teal{color:#80dcd5}.sand{color:#ffc079}
+svg{display:block;width:100%;height:72px;overflow:visible}
+#plot{flex:1;min-width:170px;max-width:42%;cursor:pointer;touch-action:pan-y}
+details{font-size:14px;color:#c0d0d0;border-top:1px solid #344850;margin-top:18px;padding:13px 0}
+summary{cursor:pointer;color:#a6e2d9}
+details p{max-width:68em;margin-top:10px;line-height:1.8}
+#comparison{aspect-ratio:1032/448;margin:12px 0 6px;max-width:1032px}
+.settle{max-width:640px;margin:18px 0 12px;padding:12px 16px;border:1px solid #385057;border-radius:8px;background:#13252b}
+.settle svg{height:auto;margin:8px 0 3px}
+.settle .row{flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums}
+.settle .muted{margin-bottom:5px}
+#settle{scroll-margin-top:14px}
+@media(max-width:740px){main{width:93%}header{margin-bottom:13px}a,small,.stamp,.controls{font-size:11px}nav{gap:10px;margin:14px 0 6px}time{display:block;font-size:11px}button{font-size:14px}section{display:grid;grid-template-columns:1fr 1fr;gap:16px 8px}#plot{grid-column:span 2;max-width:100%}.read{gap:10px;justify-content:end}b{font-size:22px}.muted,.read span{font-size:11px}h2{font-size:14px}.controls{align-items:start}.stamp{white-space:nowrap}details{font-size:13px}}
+</style>
+<main>
+<header><div><small>NeDO &nbsp; / &nbsp; FLUME &nbsp; 04</small><h1>三斗开坝 · 水流冲刷</h1></div><a href="breach.mp4" download="NeDO-Breach.mp4">↓ 下载 MP4</a></header>
+<video src="breach.mp4" poster="cover.jpg" controls playsinline preload="metadata" aria-label="挖斗在沙坝上挖出缺口，水流冲刷沙坝并将沙粒带到下游"></video>
+<nav aria-label="选择画面">
+<button data-start="0" aria-current="true"><time>00:00.0</time>第一斗</button>
+<button data-start="4.6"><time>00:04.6</time>第二斗</button>
+<button data-start="8.933333"><time>00:08.9</time>第三斗</button>
+<button data-start="12.0"><time>00:12.0</time>下游冲刷</button>
+</nav>
+<section>
+<div><h2>下游沙粒数</h2><div class="pick"><select aria-label="统计范围"><option>全部沙粒</option><option>同一批沙粒</option><option>过水对照</option><option>静坝位移</option></select></div></div>
+<div class="read"><div class="teal"><span>有水开挖</span><b>0</b></div><div class="sand"><span>无水开挖</span><b>0</b></div></div>
+<div id="plot" title="点选曲线跳转"><svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-label="同一挖斗动作下，有水与无水两组的下游颗粒数随仿真时间变化"><path d="M0 0H600 M0 50H600 M0 100H600" fill="none" stroke="#375057"/><g fill="none" stroke-width="3"><path stroke="#ffc079"/><path stroke="#80dcd5"/></g><line y1="0" y2="100" stroke="#e0eeed" stroke-width="2"/></svg></div>
+</section>
+<div class="controls"><div><span id="note">统计下游测线（x &gt; 1 m）以远的沙粒，含挖斗抛沙。</span>0.75 倍速 · 点击曲线可定位。</div><div class="stamp">仿真 <span id="clock">0.00</span> s</div></div>
+<details id="settle"><summary>开场沉降和下挖时的回弹有多大？</summary>
+<p>开拍前，挖斗悬空，水和沙在重力下共同沉降 2.5 秒。开拍时保留粒子速度、摩擦和压实记录。下面两条线都以各自的开场高度为零。前 0.2 秒，挖斗都没有碰到沙。</p>
+<!--COMPARISON-->
+<div class="settle">
+<div class="muted">坝顶最高点相对首帧的高度变化 · 峰谷差</div>
+<div class="row"><span class="teal">本版　NEWCREST mm</span><span class="sand">上一版　OLDCREST mm</span></div>
+<svg viewBox="0 0 370 113" role="img" aria-label="开场前 0.2 秒的坝顶高度对比。上一版先下沉再弹回，本版几乎水平。">
+<g stroke="#385057" fill="none"><path d="M37 12H360 M37 52H360 M37 92H360 M198.5 12V92"/></g>
+<g fill="#a6babb" font-size="10" text-anchor="end"><text x="30" y="16">0</text><text x="30" y="56">−15</text><text x="30" y="96">−30</text><text x="37" y="110" text-anchor="start">0 s</text><text x="198.5" y="110" text-anchor="middle">0.1 s</text><text x="360" y="110">0.2 s</text></g>
+<g stroke-width="2.2" stroke-linejoin="round" fill="none"><polyline stroke="#ffc079" points="OLDTRACE"/><polyline stroke="#80dcd5" points="NEWTRACE"/></g>
+</svg></div>
+<p>再逐颗跟踪沙粒，计算每颗沙粒在这 0.2 秒内偏离起点的最大距离。95% 的沙粒在本版移动不超过 NEWP95 毫米，上一版的对应值为 OLDP95 毫米。</p>
+<p>下挖时，我们跟踪坝体两侧的沙粒，避开挖斗直接铲起的部分。从挖斗首次受力到斗轴降到最低点，计算两侧沙粒竖向位移中位数从低点回升的最大距离。</p>
+<p>第一、二、三斗的回升量依次为<br><span class="teal">本版　NEWLIFTS 毫米</span><br><span class="sand">上一版　OLDLIFTS 毫米</span></p>
+<p>两版都采用 12 毫米颗粒。本版增加法向阻尼，接触压入量超过 0.8 毫米后，部分压入量在持续接触期间不能恢复。两颗粒以 1 米/秒的相对速度正碰，8 次测试的分离速度中位数从 OLDREBOUND 降到 NEWREBOUND 米/秒。整坝还调整了预沉降和挖斗切入轨迹，坝坡回升量反映这些改动的共同作用。</p>
+</details>
+<details><summary>为什么沙子能停住？</summary>
+<p>开坝后，在仿真第 9 秒选取消力池底部的沙粒（x &gt; 1.13 m 且 z &lt; −0.11 m）。再看这些沙粒在接下来 1 秒的净位移。早期 18 毫米版中位数为 OLDPOOL 毫米，新版为 NEWPOOL 毫米。移动超过 1 厘米的比例分别为 OLDPC% 和 NEWPC%。这是两个粒径版本之间的对比，沙粒编号和池底沉积量不同。</p>
+<p>选择「静坝位移」可以比较两次蓄水但不开挖的结果。视频始终播放三斗组。仿真第 2 到第 3 秒，全坝沙粒的净位移中位数在早期 18 毫米版为 REFMM 毫米，在本版为 IDLEMM 毫米。新版还调整了粒径、质量、接触参数和预沉降时间，这个差值包含多项改动。</p>
+<p>早期版本另做了两次 3 秒测试，单独检验摩擦。两次都用相同的 18 毫米颗粒、初始水位、接触刚度和摩擦系数，挖斗静止，均关闭遇水降摩擦。第 2 到第 3 秒，只按滑动速度算摩擦时位移中位数为 SLIDINGMM 毫米，保留接触历史时为 HISTORYMM 毫米。</p>
+<p>新版在沙粒之间、沙粒与底板之间记录切向位移。接触点可以在相对速度为零时承受切向力，力的大小受库仑摩擦上限约束。接触分离后清除记录。侧壁、消力墩和挖斗仍使用速度相关的摩擦。</p>
+</details>
+<details><summary>如何区分水流冲刷和挖斗抛沙？</summary>
+<p>主片和无水组从相同的沙粒排布出发，分别在有水和无水环境预沉降，随后按相同轨迹开挖。统计当前位于下游测线以远的颗粒数，不累计重复过线的颗粒。新版蓄水不挖组结束时有 IDLESLIDE 颗沙粒位于 x &gt; 1 m 处。</p>
+<p>选择「同一批沙粒」可追踪两组中编号相同的 MATCHTOTAL 颗沙粒。它们在两组中都未直接接触挖斗，且在第三斗开始前（仿真 6.5 秒）仍位于 x &lt; 0.72 m、z &lt; 0.36 m 的区域。仿真 12 秒时，其中 MATCHWET 颗在有水组位于下游测线以远，无水组有 MATCHDRY 颗。沙粒之间也会传力，所以差值包含间接作用。</p>
+<p>选择「过水对照」可以比较挖三斗和只挖两斗时的水流。另有一组保留蓄水，完全不挖。以第一个水粒子到达 x &gt; 0.72 m 的时刻作比较，三斗组WETARRIVAL，两斗组TWOARRIVAL，不挖组 IDLEARRIVAL。这里记录的是仿真时间，最早到达的可能是飞溅的水滴。到仿真结束，三斗组在这条测线下游的 ALLFLOW 个水粒子中，有 FREEFLOW 个从未直接接触过挖斗。</p>
+</details>
+<details><summary>哪些部分参与了仿真？</summary>
+<p>NeDO 在同一步中推进 WATERCOUNT 个水粒子和 SANDCOUNT 个直径 12 毫米的粗颗粒。水采用弱可压缩 SPH，去掉了额外的粒子吸引力。水沙交换法向力和阻力，水压通过接触改变颗粒受力。翼墙、泄槽、两排消力墩和尾坎参与碰撞。上游闸门及启闭机是静态布景。挖斗沿给定轨迹运动，机械臂按逆运动学摆位，水沙反力不会改变挖斗的轨迹。</p>
+<p>这是缩尺水槽的数值演示。12 毫米是模型粒径，单颗粒代表一小团沙，未模拟颗粒自转。模型未标定真实土样的强度或渗流参数。水面由粒子重建，前侧槽壁采用剖视显示。</p>
+</details>
+</main>
+<script>
+const data=/*DATA*/,v=document.querySelector('video'),buttons=[...document.querySelectorAll('button')],fields=document.querySelectorAll('b'),plot=document.querySelector('#plot');
+let offset=0;
+function draw(){
+const scale=95/Math.max(1,...data.flatMap(row=>row.slice(offset,offset+2)));
+for(const [k,path] of [...plot.querySelectorAll('g path')].entries()){
+ path.setAttribute('d',data.map((pair,i)=>(i?'L':'M')+i*600/(data.length-1)+' '+(99-scale*pair[offset+1-k])).join(' '));
+}
+}
+draw();
+document.querySelector("select").onchange=e=>{
+ offset=e.target.selectedIndex*2;
+ const fluid=offset===4,drift=offset===6;
+ document.querySelector('h2').textContent=drift?'位移中位数（mm）':fluid?'下游水粒子数':'下游沙粒数';
+ document.querySelectorAll('.read span').forEach((el,k)=>el.textContent=(drift?['新版 12 mm','早期 18 mm']:fluid?['挖三斗','挖两斗']:['有水开挖','无水开挖'])[k]);
+ plot.querySelector('svg').setAttribute('aria-label',drift?'不挖时两版沙坝的位移中位数':fluid?'挖三斗和挖两斗时下游的水粒子数':'有水与无水两组的下游沙粒数');
+ document.querySelector("#note").textContent=[
+ '统计下游测线（x > 1 m）以远的沙粒，含挖斗抛沙。',
+ '两组均未碰过挖斗的 MATCHTOTAL 颗中，下游测线以远的数量。',
+ '比较挖三斗和只挖两斗时，越过 x = 0.72 m 测线并仍在下游的水粒子数。',
+ '两版都蓄水且不挖，统计沙粒在过去 1 秒的净位移。首秒从起点算。'
+ ][offset/2];
+ draw();update(v.currentTime)
+};
+function update(t){
+ const i=Math.max(0,Math.min(data.length-1,Math.floor(t*30+.0001)-8));
+ data[i].slice(offset,offset+2).forEach((a,k)=>fields[k].textContent=offset===6?a.toFixed(2):a);
+ document.querySelector('#clock').textContent=(i/40).toFixed(2);
+ const x=600*i/(data.length-1);
+ plot.querySelector('line').setAttribute('x1',x);plot.querySelector('line').setAttribute('x2',x);
+ const j=buttons.findLastIndex(b=>+b.dataset.start<=t+.0001);
+ buttons.forEach((b,k)=>k===j?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+}
+buttons.forEach(b=>b.onclick=()=>{v.currentTime=+b.dataset.start;v.play().catch(()=>v.focus())});
+plot.onclick=e=>{let r=plot.getBoundingClientRect();v.currentTime=(8+Math.round((data.length-1)*(e.clientX-r.left)/r.width))/30};
+if('requestVideoFrameCallback' in v){const next=(_,m)=>{update(m.mediaTime);v.requestVideoFrameCallback(next)};v.requestVideoFrameCallback(next)}
+else v.addEventListener('timeupdate',()=>update(v.currentTime));
+v.addEventListener('seeked',()=>update(v.currentTime));
+const compare=document.querySelector('#comparison');
+if(compare){
+ compare.addEventListener('play',()=>v.pause());
+ v.addEventListener('play',()=>compare.pause());
+ compare.closest('details').addEventListener('toggle',e=>{if(!e.target.open)compare.pause()});
+}
+function jump(){
+ if(location.hash==='#settle'){
+ const info=document.querySelector('#settle');info.open=true;info.scrollIntoView();
+ }
+ if(location.hash==='#flow')v.currentTime=12.0;
+ if(location.hash==='#friction'){
+ const sel=document.querySelector('select');sel.selectedIndex=3;sel.dispatchEvent(new Event('change'));
+ v.currentTime=(120+8+.15)/30;
+ }
+}
+if(v.readyState)jump();else v.addEventListener('loadedmetadata',jump,{once:true});
+window.addEventListener('hashchange',jump);update(0);
+</script>
+</html>
