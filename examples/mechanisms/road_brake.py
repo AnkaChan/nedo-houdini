@@ -1,0 +1,13 @@
+"""Dimensions of the rear side-pull caliper in the wheel plane (metres)."""
+
+PIVOT_RADIUS = 0.345
+HALF_SPAN = 0.030
+CLAMP_SIDE = 0.063
+CLAMP_DEPTH = -0.014
+CAM_HEIGHT = 0.022
+ROLLER_RADIUS = 0.004
+WIRE = 0.00155
+DIAMETER = 0.019
+TURNS = 3
+STIFFNESS = 200e9 * WIRE**4 / (64 * DIAMETER * TURNS)
+PRELOAD = 0.055

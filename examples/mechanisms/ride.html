@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b20">
+<meta name="robots" content="noindex,nofollow">
+<title>NeDO · 人形机器人骑行与制动</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(165deg,#19343b,#101b20 52%);color:#eaf1ee;font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+main{width:min(94%,1140px,max(755px,calc((100svh - 306px)*1.778)));margin:auto;padding:clamp(16px,3.8vh,52px) 0}
+header,footer,.metric{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:18px}
+h1{font-size:clamp(22px,3vw,34px);line-height:1.2;font-weight:550;margin:5px 0 0;letter-spacing:.025em}
+small,time{color:#93ded5;font:12px/1.5 ui-monospace,monospace;letter-spacing:.1em}
+a{color:#b4ece5;text-decoration:none;white-space:nowrap;font-size:13px;padding:12px 0}
+a:hover{text-decoration:underline}
+video{display:block;width:100%;aspect-ratio:16/9;background:#152326;border-radius:9px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:17px 0}
+button{color:#c8d6d6;font:inherit;cursor:pointer;background:none;text-align:left;border:none;border-top:2px solid #456369;padding:9px 0 0}
+button:hover,button[aria-current]{color:#ffca93;border-color:#fca562}
+time{display:block;letter-spacing:.04em}
+button[aria-current] time{color:inherit}
+.metric{border-block:1px solid #365154;padding:12px 0}
+strong{font:500 clamp(20px,2.4vw,27px)/1.35 ui-monospace,monospace;display:inline-block}
+.metric div{flex:1}
+em{font-size:12px;color:#95abae;font-style:normal;padding-left:4px}
+label,footer{font-size:13px;color:#adc3c3}
+label{display:block}
+footer{padding-top:13px;align-items:start}
+p{margin:0}footer span{white-space:nowrap}
+@media(max-width:650px){nav{gap:7px;margin:12px 0}main{width:93%}time{font-size:11px}button{font-size:13px}header{margin-bottom:14px}a,footer,label{font-size:12px}.metric{gap:4px}.metric em{font-size:10px;padding-left:2px}footer{display:block}footer span{display:block;margin-top:8px}strong{font-size:17px}}
+details{margin-top:16px;color:#b9cbca;font-size:13px;border-top:1px solid #365154;padding:12px 0}
+summary{cursor:pointer;color:#a6e2d9}
+details p{margin-top:10px;max-width:66em;line-height:1.75}
+</style>
+<main>
+<header><div><small>NeDO &nbsp; / &nbsp; BICYCLE</small><h1>人形机器人骑行与制动</h1></div>
+<a href="ride.mp4" download="NeDO-Rider.mp4">↓ 下载 MP4</a></header>
+<video controls playsinline preload="metadata" poster="cover.jpg" src="ride.mp4" aria-label="从骑行全景推近后轮和整条链条，右上角依次显示牙盘和捏闸的右手。后轮停稳后，分屏回看夹器和钢丝。"></video>
+<nav aria-label="选择镜头">
+<button data-start="0" aria-current="true"><time>00:00</time>骑行全景</button>
+<button data-start="6.5"><time>00:06.5</time>链条与大盘</button>
+<button data-start="10.5"><time>00:10.5</time>捏闸停轮</button>
+<button data-start="14.5"><time>00:14.5</time>制动回放</button>
+</nav>
+<div class="metric" aria-label="仿真读数">
+<div><label>指尖推力</label><strong>0.0</strong><em>N</em></div>
+<div><label>闸线位移</label><strong>0.0</strong><em>mm</em></div>
+<div><label>夹紧力</label><strong>0.0</strong><em>N</em></div>
+<div><label>后轮转速</label><strong>0.0</strong><em>rpm</em></div>
+</div>
+<footer><p>右上角先看大盘，再看右手捏闸。后轮停稳后，分屏从捏闸前 2.8 秒开始回放。左侧是夹器，右侧是钢丝。</p><span>1080p60 &nbsp; / &nbsp; 21 s &nbsp; / &nbsp; 实速</span></footer>
+<details><summary>链条怎样带动后轮？</summary>
+<p>脚踏力驱动 48 齿牙盘，链条带动 18 齿后齿轮。大盘特写隐藏了近侧的腿和鞋，方便观察链条与盘齿。每转一圈曲柄，链条前进 48 个节距，约 61 厘米。</p>
+<p>NeDO 通过节距约束传递扭矩。画面的 100 个链节按曲柄角度沿链路排布，省略了单个滚子和齿面的碰撞。车架固定在训练台上，骑手的四肢用逆运动学摆位，三根指尖参与接触求解。</p>
+</details>
+<details><summary>夹器怎样收紧和回位？</summary>
+<p>手指推动刹把，内线拉起侧面的夹线螺栓。拱形刹臂绕支点旋转，通过滚轮推动另一侧刹臂。松手时，两个支点的预紧扭簧让刹车皮退离轮圈。弹簧用等效力矩建模，滚轮用单向接触近似。外管调节筒固定在支架上。</p>
+<p>松手后两侧间隙各约 2.83 毫米。在相同初始状态下移除扭簧，滚轮带动的一侧仍贴着轮圈。正常制动从捏闸指令到后轮停转约需 0.92 秒。断开闸线后，相同时刻的转速约为 56 rpm。</p>
+<p>内线特写中，12 股外层钢丝随杆段移动。NeDO Maximal 把整束钢丝等效为 52 段刚体和 51 个杆关节，省略单股之间的摩擦和外管压缩。内线与固定外管留有 0.8 毫米径向间隙，接触后才产生管壁反力和摩擦。裸露段没有导向弹簧。管口位移峰值约 9.20 毫米，夹线螺栓的径向行程约 7.09 毫米。</p>
+</details>
+</main>
+<script>
+const samples=/*MEASUREMENTS*/;
+const video=document.querySelector('video');
+const buttons=[...document.querySelectorAll('button')];
+const fields=[...document.querySelectorAll('strong')];
+function display(t){
+  const shot=buttons.findLastIndex(b=>Number(b.dataset.start)<=t+0.0001);
+  buttons.forEach((b,i)=>i===shot?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+  const frame=Math.min(samples.length-1,Math.max(0,Math.floor(t*60+.0001)));
+  fields.forEach((el,k)=>el.textContent=Math.abs(samples[frame][k]).toFixed(1));
+}
+buttons.forEach(b=>b.onclick=()=>{video.currentTime=+b.dataset.start;video.play().catch(()=>video.focus())});
+if('requestVideoFrameCallback' in video){
+  const next=(_,m)=>{display(m.mediaTime);video.requestVideoFrameCallback(next)};
+  video.requestVideoFrameCallback(next);
+}else{video.addEventListener('timeupdate',()=>display(video.currentTime))}
+function openChapter(){
+  const chapter = {"#chain":1,"#hand":2,"#cable":3,"#rim":3}[location.hash];
+  if(!chapter)return;
+  const cue=()=>{const start=Number(buttons[chapter].dataset.start);video.currentTime=start;display(start)};
+  if(video.readyState)cue();else video.addEventListener('loadedmetadata',cue,{once:true});
+}
+window.addEventListener('hashchange',openChapter);
+openChapter();
+video.addEventListener('seeked',()=>display(video.currentTime));
+</script>
+</html>
