@@ -34,14 +34,48 @@ mats = materials()
 
 
 def inspect_grip(i):
+    from onyx import locate, shell
+    from wash_glove import forearm_frame, mount
+
     # Express the recorded mesh and shaft in one rigid frame for all views.
     with np.load(root / "sim.npz") as sim:
+        hand = sim["hand"]
+        _, elbow, wrist = mount(hand, sim["axis"])
+        arm = forearm_frame(elbow, wrist)
+        fore = None
         q = sim["body"][i]
         rot = np.array(Quaternion(np.roll(q[3:], 1)).to_matrix())
         skin = sim["pos"][i, int(sim["n"]) : int(sim["first"])]
         obj = shell_mesh(data, mats)
+        # The same topology, drawn at rest and at two stages of the grasp.
+        sc.render.resolution_y = sc.render.resolution_x * 3 // 4
+        series = {"Flat": data["flat"]}
+        for name, frame in [("Extended", 229), ("Flexed", 354)]:
+            v = sim["pos"][frame, int(sim["n"]) : int(sim["first"])]
+            series[name] = v - sim["hand"][frame]
+        for name, vertices in series.items():
+            deform(obj, vertices)
+            obj.rotation_euler = (np.pi / 2.0, 0, 0)
+            obj.location.z = -vertices[:, 1].min() + 0.002
+            if name != "Flat":
+                if fore is None:
+                    fore = shell("Forearm R", np.zeros(3), 0.288 * Z, 0.051, None)
+                sample = 229 if name == "Extended" else 354
+                view = np.array(obj.rotation_euler.to_matrix())
+                obj.location.z = 0.132
+                locate(
+                    fore,
+                    obj.location[:] + view @ (elbow[sample] - hand[sample]),
+                    view @ arm[sample],
+                )
+            aim = np.array([-0.066, 0.0, obj.location.z + np.mean(vertices[:, 1])])
+            sc.camera = camera(name, aim, aim + [0.03, -0.31, 0.91], 83)
+            sc.render.filepath = str(dest / (name + ".png"))
+            bpy.ops.render.render(write_still=True)
+        obj.rotation_euler = (0, 0, 0)
         deform(obj, (skin - q[:3]) @ rot)
         obj.location.z = 0.10
+        locate(fore, obj.location[:] + rot.T @ (elbow[i] - q[:3]), rot.T @ arm[i])
         ivory = mat("Enamel", "F8F5EC", 0, 0.28)
         disc([0, 0, 0.126], 0.012, 0.392, ivory, axis=Z)
         ball([0, 0, 0.322], [0.012, 0.012, 0.01], ivory)
@@ -70,6 +104,10 @@ for left in (True, False):
     obj = shell_mesh(data, mats, left=left)
     if left:
         deform(obj, data["open"] * [1.0, -1.0, 1.0])
+    if not left:
+        obj.shape_key_add(name="Grasp")
+        flat = obj.shape_key_add(name="Unworn | membrane rest")
+        flat.data.foreach_set("co", data["flat"].astype("f").ravel())
     # Local X is the finger direction, local Z runs across the knuckles.
     frame = (
         Matrix.Rotation(-0.075 if left else 0.11, 3, "Z")

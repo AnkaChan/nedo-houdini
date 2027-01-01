@@ -3,8 +3,6 @@
 import itertools
 
 import numpy as np
-from scipy.interpolate import CubicSpline
-from scipy.spatial.transform import Rotation
 
 X, Y, Z = np.eye(3)
 WRIST = np.array([-0.087, -0.018, 0.0])
@@ -41,7 +39,15 @@ def mount(u, z):
     return frame, elbow, w
 
 
+def forearm_frame(elbow, wrist):
+    z = unit(wrist - elbow)
+    x = unit(np.cross(Y, z))
+    return np.stack((x, np.cross(z, x), z), axis=-1)
+
+
 def rotate_cuff(d):
+    from scipy.spatial.transform import Rotation
+
     # Rotate local -X toward the elbow without roll about the arm.
     a = np.cross(-X, d)
     return Rotation.from_rotvec(
@@ -49,7 +55,7 @@ def rotate_cuff(d):
     ).as_matrix()
 
 
-def glove(open_hand=False):
+def glove(open_hand=False, curl=1.0):
     points = []
     faces = []
     region = []
@@ -68,56 +74,64 @@ def glove(open_hand=False):
             if i not in skip:
                 faces.append((a[i], b[i], b[j], a[j]))
 
-    # Forty columns continue from the bell through the palm to the finger webs.
+    # Taper from the rolled lip down to a close-fitting wrist. Leave
+    # a little extra material just above the joint for compression folds.
     prev = None
     for s, r in [
-        (137, 64),
-        (136, 66.8),
-        (133, 68.3),
-        (130, 66.9),
-        (129, 64),
-        (125, 63.8),
-        (119, 63.3),
-        (113, 63),
-        (106, 62),
-        (98, 61),
-        (90, 60),
-        (82, 58),
-        (74, 56),
-        (66, 53),
-        (58, 50),
-        (51, 48),
-        (44, 46),
-        (39, 45),
-        (34, 46),
-        (30, 45),
-        (26, 41),
-        (21, 40),
-        (17, 42),
-        (13, 42),
-        (9, 39),
-        (4, 36),
-        (0, 36),
+        (124, 42.4),
+        (123, 44.1),
+        (121, 45.0),
+        (119, 44.2),
+        (118, 42.3),
+        (114, 42.0),
+        (109, 41.6),
+        (104, 41.4),
+        (99, 41.0),
+        (94, 40.5),
+        (89, 40.3),
+        (84, 40.1),
+        (79, 39.8),
+        (74, 39.4),
+        (69, 39.0),
+        (64, 38.5),
+        (59, 38.1),
+        (54, 37.7),
+        (49, 37.0),
+        (44, 36.0),
+        (39, 35.8),
+        (33, 35.5),
+        (27, 35.0),
+        (21, 34.8),
+        (15, 34.8),
+        (8, 35.0),
+        (0, 36.0),
     ]:
         row = []
         for i in range(40):
             a = 2 * np.pi * (i - 8) / 40
-            crinkle = np.exp(-(((s - 23) / 23) ** 2))
+            crinkle = np.exp(-(((s - 40) / 28) ** 2))
             wrinkle = crinkle * (
                 1.9 * np.sin(4 * a + s * 0.2)
                 + 1.4 * np.cos(7 * a - s * 0.27)
                 + 0.6 * np.cos(10 * a)
             )
-            dr = r + wrinkle + np.sin(5 * a + 0.018 * s) * 1.0
-            dx = crinkle * (
-                1.6 * np.cos(a * 2 + s * 0.1) + 1.3 * np.sin(a * 4 + s * 0.06)
+            dr = (
+                r
+                - 1.15 * np.clip((s - 94) / 22, 0, 1)
+                + 0.62 * wrinkle
+                + np.sin(5 * a + 0.018 * s) * 0.52
+            )
+            dx = (
+                0.72
+                * crinkle
+                * (1.6 * np.cos(a * 2 + s * 0.1) + 1.3 * np.sin(a * 4 + s * 0.06))
             )
             row.append(
                 add(
                     WRIST * 1000
                     + np.array([-s + dx, -dr * np.cos(a), dr * 1.03 * np.sin(a)]),
-                    7 if s >= 129 else 6,
-                    min(1.0, 0.51 + s / 108),
+                    7 if s >= 118 else 6,
+                    min(1.0, 0.51 + s / 90),
                 )
             )
         if prev is not None:
@@ -198,7 +212,7 @@ def glove(open_hand=False):
         length = [61.0, 74.0, 81.0, 73.0][b]
         for k in range(21):
             t = min(k / 17, 1.0)
-            phi = -1.73 + (end + 1.73) * t
+            phi = -1.73 + (end + 1.73) * t * curl
             crease = (
                 1.0
                 - 0.095 * np.exp(-(((k - 6) / 0.72) ** 2))
@@ -220,9 +234,9 @@ def glove(open_hand=False):
                 rc = 13.45 + rad + 0.75 * np.cos(6.28 * t) ** 2
                 c = np.array(
                     [
-                        rc * np.cos(phi),
-                        rc * np.sin(phi),
-                        middle * (1.0 - 0.106 * t) - 6.0 * t,
+                        rc * (np.cos(-1.73) + (np.cos(phi) - np.cos(-1.73)) / curl),
+                        rc * (np.sin(-1.73) + (np.sin(phi) - np.sin(-1.73)) / curl),
+                        middle * (1.0 - 0.106 * t + 0.235 * (1.0 - curl) * t) - 6.0 * t,
                     ]
                 )
             outward = np.array([np.cos(phi), np.sin(phi), 0])
@@ -265,6 +279,8 @@ def glove(open_hand=False):
             [-13, 39, 65],
             [1, 44, 71],
         ]
+    from scipy.interpolate import CubicSpline
+
     arc = CubicSpline(np.arange(len(path)), path)
     prev = boundary
     # Match the winding of the palm boundary to the swept thumb.
@@ -293,6 +309,8 @@ def glove(open_hand=False):
                 # The web fills the space between the thenar pad and the palm.
                 web = np.exp(-(((t - 0.44) / 0.16) ** 2))
                 point[1] -= web * max(0.0, c[1] - point[1]) * 0.22
+                point[1] += (1 - curl) * 14 * t
+                point[2] += (1 - curl) * 4 * t
             mix = 1.0 if open_hand else min(1.0, (k + 1) / 3.0)
             new.append(
                 add(point * mix + (1 - mix) * (p[boundary[l]] + Y * 6 * (k + 1)), 5)
@@ -368,10 +386,68 @@ def net(p, faces):
     return np.array(list(links), dtype="i"), np.array(list(links.values()), dtype="f")
 
 
-def save_skin(path):
+def flat_glove():
+    """Lay the unworn glove palm up. Keep two layers and the folded thumb.
+
+    A membrane should not lose material when flattened. Relax the pattern
+    in the table plane against the original edge and diagonal lengths.
+    """
+    from scipy.optimize import minimize
+    from scipy.sparse import csr_matrix, diags
+
+    smoothness = 0.06
+    p, faces, _, _ = glove(curl=0.075)
+    p = p * 1000
+    ref = p
+    target = p.copy()
+    y = p[:, 1] + 21.0
+    target[:, 1] = 3 * np.tanh(y / 12.0) + 0.120 * y
+    target[:, 2] *= 1.17
+    target[:, 2] *= 1 + 0.17 * np.clip((-p[:, 0] - 82) / 45, 0, 1)
+    target[:, 1] += np.maximum(0.0, y - 22) * 0.285
+    edges, k = net(ref, faces)
+    i, j = edges.T
+    rest = np.linalg.norm(ref[i] - ref[j], axis=1)
+    w = k / 135.0
+    adj = csr_matrix((np.ones(len(i)), (i, j)), shape=(len(p), len(p)))
+    adj = adj + adj.T
+    L = diags(np.asarray(adj.sum(axis=1)).ravel()) - adj
+
+    def energy(x):
+        d = x.reshape(-1, 3)
+        a = d[i] - d[j]
+        length = np.linalg.norm(a, axis=1).clip(1.0e-6)
+        dl = length - rest
+        f = (w * dl / length)[:, None] * a
+        dx = d - target
+        reg = np.array([0.008, 0.12, 0.011])
+        lap = L @ dx
+        grad = dx * reg + smoothness * (L @ lap)
+        for c in range(3):
+            grad[:, c] += np.bincount(i, f[:, c], len(d)) - np.bincount(
+                j, f[:, c], len(d)
+            )
+        return 0.5 * (
+            np.dot(dl * w, dl) + smoothness * (lap**2).sum() + (dx**2 * reg).sum()
+        ), grad.ravel()
+
+    result = minimize(
+        energy, target.ravel(), jac=True, method="L-BFGS-B", options={"maxiter": 240}
+    )
+    if not result.success and result.nit < 240:
+        raise RuntimeError(result.message)
+    assert np.isfinite(result.x).all()
+    pattern = result.x.reshape(-1, 3) * 0.001
+    # Extra cut length in the flexible zone, between wrist and rolled hem.
+    pattern[:1080, 0] -= 0.19 * np.clip(-pattern[:1080, 0] - 0.102, 0, 0.076)
+    return pattern
+
+
+def save_skin(path, flat=None):
     p, f, g, w = glove()
     np.savez(
         path,
+        flat=flat_glove() if flat is None else flat,
         closed=p,
         open=glove(True)[0],
         idx=np.concatenate(f),

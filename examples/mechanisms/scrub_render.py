@@ -35,6 +35,12 @@ root = Path(os.environ["RUN"])
 cache = np.load(root / "sim.npz")
 assert int(cache["fps"]) == 60
 pos, body, hand, axis = [cache[k] for k in ("pos", "body", "hand", "axis")]
+lid = np.load(root / "lid.npz")
+lid_angle = lid["angle"]
+lid_body = lid["body"]
+palm_l, wrist_l, shell_l, skin_l = [lid[k] for k in ("palm", "wrist", "arm", "pos")]
+assert len(skin_l) == len(lid_body) == len(hand)
+scrub_at = round(float(cache["start"]) * 60)
 sc = studio(1.05)
 prefs = bpy.context.preferences.addons["cycles"].preferences
 prefs.compute_device_type = "OPTIX"
@@ -90,9 +96,9 @@ dark = mat("Bakelite", "191F26", 0.18, 0.32)
 gold = mat("Brushed brass", "D7A36A", 0.82, 0.33)
 aqua = mat("Lagoon", "058E91", 0.22, 0.28)
 bristle = mat("Nylon tufts", "FDFAEE", 0, 0.32)
-liquid = mat("Mint wash", "81D7EA", 0, 0.075)
+liquid = mat("Clear rinse", "C3ECFA", 0, 0.036)
 p = liquid.node_tree.nodes["Principled BSDF"]
-p.inputs["Transmission Weight"].default_value = 0.86
+p.inputs["Transmission Weight"].default_value = 0.982
 p.inputs["IOR"].default_value = 1.333
 
 
@@ -151,7 +157,7 @@ def lathe(profile, m, parent=None, closed=False, n=72):
 
 
 def ceramic():
-    lathe(
+    bowl = lathe(
         [
             (0, 0.145, 0.116, 0.05),
             (0.005, 0.151, 0.12, 0.05),
@@ -189,27 +195,25 @@ def ceramic():
     disc([0.365, 0, 0.796], 0.031, 0.003, dark, axis=Z)
     disc([0.365, 0, 0.798], 0.029, 0.002, steel, axis=Z)
     block((0.365, 0, 0.799), (0.002, 0.057, 0.001), dark)
-    for s in (-1, 1):
-        disc([0.179, s * 0.083, 0.431], 0.018, 0.019, steel, axis=Z)
-        disc([0.179, s * 0.083, 0.451], 0.011, 0.065, steel)
-        for x in (0.158, 0.191):
-            block([x, s * 0.083, 0.468], [0.018, 0.030, 0.044], seat, 0.007)
-    a = 0.085
-    b = np.sqrt(1 - a * a)
+    for side in (-1, 1):
+        disc([0.158, side * 0.083, 0.435], 0.014, 0.043, steel, axis=Z)
+        disc([0.158, side * 0.083, 0.460], 0.011, 0.065, steel)
+    parts = []
+    hinges = empty("Moving hinge arms")
+    for side in (-1, 1):
+        block(
+            [0.023, side * 0.083, -0.0165], [0.045, 0.027, 0.049], seat, 0.006, hinges
+        )
     for k in range(2):
         obj = empty("Raised lid" if k else "Raised seat")
-        locate(
-            obj,
-            [0.158 + 0.033 * k, 0, 0.451],
-            np.array([[a, 0, -b], [0, 1, 0], [b, 0, a]]),
-        )
+        parts.append(obj)
         if k:
             lathe(
                 [
-                    (-0.009, 0.187, 0.163, 0.194),
-                    (-0.003, 0.198, 0.171, 0.194),
-                    (0.008, 0.198, 0.171, 0.194),
-                    (0.014, 0.193, 0.165, 0.194),
+                    (-0.009, 0.209, 0.181, 0.194),
+                    (-0.003, 0.215, 0.187, 0.194),
+                    (0.008, 0.215, 0.187, 0.194),
+                    (0.014, 0.210, 0.183, 0.194),
                 ],
                 seat,
                 obj,
@@ -217,10 +221,10 @@ def ceramic():
         else:
             lathe(
                 [
-                    (-0.012, 0.186, 0.158, 0.19),
-                    (-0.007, 0.191, 0.164, 0.19),
-                    (0.006, 0.191, 0.164, 0.19),
-                    (0.013, 0.184, 0.159, 0.19),
+                    (-0.012, 0.207, 0.180, 0.19),
+                    (-0.007, 0.212, 0.185, 0.19),
+                    (0.006, 0.212, 0.185, 0.19),
+                    (0.013, 0.206, 0.180, 0.19),
                     (0.013, 0.142, 0.12, 0.19),
                     (0.006, 0.135, 0.112, 0.19),
                     (-0.005, 0.135, 0.112, 0.19),
@@ -231,9 +235,37 @@ def ceramic():
                 True,
             )
             for s in [-1, 1]:
-                for t in [0.10, 0.28]:
-                    block((t, s * 0.115, 0.016), (0.042, 0.014, 0.009), cer, 0.004, obj)
+                for t in [0.083, 0.306]:
+                    foot = lathe(
+                        [
+                            (h, r, r, t)
+                            for h, r in [
+                                (0.012, 0.012),
+                                (0.014, 0.012),
+                                (0.018, 0.011),
+                                (0.038, 0.0095),
+                                (0.041, 0.009),
+                                (0.042, 0.008),
+                            ]
+                        ],
+                        seat,
+                        obj,
+                        n=32,
+                    )
+                    foot.location.y = s * 0.109
 
+    # Both pieces share one revolute joint on a common hinge shaft.
+    def update_lid(i):
+        q = lid_body[i]
+        frame = np.array(Quaternion(np.roll(q[3:], 1)).to_matrix()) @ np.diag(
+            [-1, 1, -1]
+        )
+        locate(hinges, q[:3], frame)
+        for k, obj in enumerate(parts):
+            locate(obj, q[:3] - 0.033 * k * frame[:, 2], frame)
+
+    update_lid(lid_angle.argmax())
+    a, b = -np.cos(lid_angle.max()), np.sin(lid_angle.max())
     # Bounding planes of the actual meshes, including seat bumpers and tank cap.
     bpy.context.view_layer.update()
 
@@ -256,8 +288,103 @@ def ceramic():
     if os.getenv("CHECK_LID"):
         import json
 
+        from mathutils.bvhtree import BVHTree
+
+        def tree(obj, transform):
+            verts = [transform @ v.co for v in obj.data.vertices]
+            return BVHTree.FromPolygons(
+                verts, [f.vertices[:] for f in obj.data.polygons]
+            )
+
+        bowl_tree = tree(bowl, bowl.matrix_world)
+        pieces = [
+            (
+                obj.name,
+                tree(obj, Matrix.Translation((0, 0, -0.033 * k)) @ obj.matrix_local),
+            )
+            for k, part in enumerate(parts)
+            for obj in part.children
+        ]
+        tris = lid["skin_tri"].tolist()
+        hits = []
+
+        def check_surface(i, p, q, faces):
+            frame = np.array(Quaternion(np.roll(q[3:], 1)).to_matrix()) @ np.diag(
+                [-1, 1, -1]
+            )
+            local = (p - q[:3]) @ frame
+
+            def surface(verts):
+                return BVHTree.FromPolygons(verts.tolist(), faces, all_triangles=True)
+
+            if p[:, 2].min() <= 0.419 and surface(p).overlap(bowl_tree):
+                hits.append((i, "bowl"))
+            if local[:, 2].min() <= 0.043 and local[:, 2].max() >= -0.043:
+                glove_tree = surface(local)
+                for name, target in pieces:
+                    if glove_tree.overlap(target):
+                        hits.append((i, name))
+
+        for i, (p, q) in enumerate(zip(skin_l, lid_body, strict=True)):
+            check_surface(i, p, q, tris)
+        # Also test the subdivided, solidified render mesh during the lift.
+        with np.load(root / "glove.npz") as archive:
+            latex = shell_mesh(dict(archive), materials(), left=True)
+        sampled = sorted({*range(0, 241, 6), int(lid["force"].argmax())})
+        faces = None
+        for i in sampled:
+            deform(latex, skin_l[i])
+            ev = latex.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            points = np.empty(3 * len(ev.data.vertices), "f")
+            ev.data.vertices.foreach_get("co", points)
+            if faces is None:
+                ev.data.calc_loop_triangles()
+                faces = [face.vertices[:] for face in ev.data.loop_triangles]
+            check_surface(i, points.reshape(-1, 3), lid_body[i], faces)
+        margins["left_subdivision_samples"] = len(sampled)
+        print("Left glove hits", hits, flush=True)
+        assert not hits
+        margins["left_glove_frames_checked"] = len(skin_l)
+        margins["left_glove_hits"] = len(hits)
         (root / "lid_check.json").write_text(json.dumps(margins, indent=2))
         sys.exit(0)
+    return update_lid
+
+
+def rack():
+    # Dry, hollow ceramic cylinder. The splash guard rests on the rolled rim.
+    cup = empty("Dry brush cup", [-0.075, -0.314, 0])
+    disc([0, 0, 0.005], 0.083, 0.010, dark, cup, Z)
+    bisque = mat("Satin stoneware", "E9E5DE", 0, 0.43)
+    lathe(
+        [
+            (h, r, r, 0.0)
+            for h, r in [
+                (0.009, 0.078),
+                (0.009, 0.082),
+                (0.011, 0.087),
+                (0.014, 0.090),
+                (0.020, 0.092),
+                (0.026, 0.092),
+                (0.375, 0.094),
+                (0.387, 0.094),
+                (0.390, 0.093),
+                (0.392, 0.090),
+                (0.392, 0.088),
+                (0.390, 0.085),
+                (0.387, 0.084),
+                (0.035, 0.084),
+                (0.027, 0.081),
+                (0.023, 0.076),
+                (0.022, 0.001),
+            ]
+        ],
+        bisque,
+        cup,
+        n=112,
+    )
+    disc([0, 0, 0.028], 0.0925, 0.004, steel, cup, Z)
+    disc([0, 0, 0.036], 0.0925, 0.002, steel, cup, Z)
 
 
 def interior():
@@ -376,13 +503,11 @@ def elbow(a, b, pole, L1, L2):
 
 
 def robot():
-    root, pelvis, chest, head, rest = chassis()
+    root, pelvis, chest, head, _rest = chassis()
     upper_length = 0.317
     fore_length = 0.288
-    frame_l = np.column_stack([X, -Z, -Y])
-    origin_l = rest + [0.012, 0, -0.013]
     wrist_local = np.array([-0.087, -0.018, 0.0])
-    other = origin_l + frame_l @ wrist_local
+
     left_upper = shell("Upper L", O, upper_length * Z, 0.055, root)
     left_fore = shell("Forearm L", O, fore_length * Z, 0.051, root)
     left_hinge = empty("Elbow L", parent=root)
@@ -426,11 +551,10 @@ def robot():
         right = pelvis + 0.411 * rot[:, 2] - 0.184 * Y
         left = right + 0.368 * Y
 
-        le = elbow(
-            left, other, np.array([-0.71, 0.78, -0.51]), upper_length, fore_length
-        )
+        origin_l = palm_l[i]
+        le = wrist_l[i] - fore_length * shell_l[i, :, 2]
         locate(left_upper, left, basis(le - left))
-        locate(left_fore, le, basis(other - le))
+        locate(left_fore, le, shell_l[i])
         left_hinge.location = le
         e = elbow(
             right, wrist, np.array([-0.60, -0.48, -1.0]), upper_length, fore_length
@@ -443,18 +567,11 @@ def robot():
             pivot = -pivot
         hinge.rotation_mode = "QUATERNION"
         hinge.rotation_quaternion = Vector(Y).rotation_difference(Vector(pivot))
-        bend = np.array(
-            Vector(-X)
-            .rotation_difference(Vector(frame_l.T @ unit(le - other)))
-            .to_matrix()
-        )
-        skin = data["open"]
-        skin = skin + data["blend"][:, None] * (
-            (skin - wrist_local) @ bend.T - (skin - wrist_local)
-        )
-        update_skin(offhand, origin_l + skin @ frame_l.T, i)
+        update_skin(offhand, skin_l[i], i)
         update_skin(glove, glove_state[i], i)
-        look = unit(u - 0.26 * axis[i] - neck)
+        mix = np.clip((i - 155) / 38, 0.0, 1.0)
+        mix = mix * mix * (3 - 2 * mix)
+        look = unit((1 - mix) * origin_l + mix * (u - 0.21 * axis[i]) - neck)
         forward = unit(look + np.array([0.16, -0.065, 0.12]))
         normal = unit(np.cross(forward, Y))
         locate(
@@ -484,6 +601,30 @@ def brush():
     disc([0, 0, 0.211], 0.0122, 0.006, aqua, hub, Z)
     disc([0, 0, -0.139], 0.0123, 0.016, aqua, hub, Z)
     ball([0, 0, -0.18], 0.017, seat, hub)
+    lathe(
+        [
+            (h, r, r, 0.0)
+            for h, r in [
+                (-0.018, 0.012),
+                (-0.018, 0.089),
+                (-0.017, 0.093),
+                (-0.014, 0.094),
+                (-0.011, 0.092),
+                (-0.009, 0.086),
+                (-0.006, 0.052),
+                (-0.004, 0.023),
+                (0.0, 0.019),
+                (0.004, 0.016),
+                (0.004, 0.012),
+            ]
+        ],
+        seat,
+        hub,
+        True,
+        112,
+    )
+    disc([0, 0, -0.015], 0.0941, 0.002, steel, hub, Z)
+    disc([0, 0, 0.005], 0.015, 0.004, steel, hub, Z)
     n = int(cache["n"]) // 7
     tufts = 9
     phi = np.arange(tufts) * 2.4
@@ -555,7 +696,8 @@ def brush():
 
 if not os.getenv("MODEL"):
     interior()
-    ceramic()
+    move_lid = ceramic()
+    rack()
 move, humanoid, moving = robot()
 # Consolidate static meshes in the same rigid frame before rendering.
 groups = {}
@@ -609,7 +751,7 @@ if os.getenv("MODEL"):
                 view.shading.color_type = "MATERIAL"
                 view.shading.show_cavity = True
     sc["Motion"] = (
-        "Object keyframes, frames 1–420 at 60 fps. The left hand rests on the raised knee."
+        "Object keyframes, frames 1–960 at 60 fps. The left hand lifts the hinged seat before returning above the knee."
     )
     sc["Use"] = (
         "Append the Onyx collection for the humanoid alone. The arm and head follow a precomputed tool path."
@@ -617,13 +759,24 @@ if os.getenv("MODEL"):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ["MODEL"], compress=True)
     sys.exit(0)
 sweep = brush()
-wide = camera("Washroom", [-0.257, 0, 0.608], [0.53, -2.18, 1.55], 36)
+wide = camera("Washroom", [-0.23, -0.037, 0.57], [0.53, -2.18, 1.55], 34)
 detail = camera("Contact", [0.028, 0.036, 0.36], [0.14, -0.393, 1.056], 62)
 section = camera("Inner wall", [0.014, 0.045, 0.367], [0.135, -0.356, 0.824], 52)
 grasp = camera("Grip", [-0.164, -0.045, 0.645], [0.29, -0.754, 0.825], 51)
 if os.getenv("PORTRAIT"):
     sc.render.resolution_y = sc.render.resolution_x * 5 // 4
     wide = detail = camera("Portrait", [-0.342, 0, 0.634], [0.50, -2.36, 1.52], 45)
+side = camera("Side elevation", [-0.28, 0, 0.545], [0.40, -2.48, 1.405], 34)
+# Cut on the first visible motion of the seat. Both views use the same clock.
+lift_cut = int(np.flatnonzero(lid_angle > np.radians(0.5))[0])
+opening = camera("Lift", [-0.147, 0.192, 0.542], [-0.195, 0.628, 1.099], 18)
+pickup = camera("Dock", [-0.148, -0.312, 0.554], [0.128, -1.402, 0.897], 30)
+closing = camera("Glove closing", [-0.114, -0.316, 0.553], [0.352, -0.721, 0.792], 57)
+closing.data.dof.use_dof = True
+closing.data.dof.aperture_fstop = 6.3
+closing.data.dof.focus_distance = np.linalg.norm(
+    np.array(closing.location) - [-0.061, -0.338, 0.558]
+)
 proof = os.getenv("PROOF")
 ids = list(map(int, proof.split(","))) if proof else list(range(len(pos) - 1))
 folder = root / (
@@ -635,14 +788,26 @@ for i in ids[int(os.getenv("WORKER", "0")) :: int(os.getenv("WORKERS", "1"))]:
     if file.exists() and not proof:
         continue
     move(i)
+    move_lid(i)
     sweep(i)
+    j = i - scrub_at
     sc.camera = (
         wide
-        if os.getenv("PORTRAIT") or i < 76 or i >= 365
+        if os.getenv("PORTRAIT")
+        else side
+        if i < lift_cut
+        else opening
+        if i < 180
+        else closing
+        if 226 <= i < 377
+        else pickup
+        if i < 446
+        else wide
+        if j < 76 or j >= 365
         else grasp
-        if 178 <= i < 258
+        if 151 <= j < 274
         else section
-        if 258 <= i < 365
+        if 274 <= j < 365
         else detail
     )
     sc.render.filepath = str(file)
